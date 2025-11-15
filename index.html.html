@@ -1,0 +1,432 @@
+<!--
+E-COMMERCE PORTAL - Single-page demo
+File: ecommerce-portal-singlepage.html
+
+How to use:
+1. Save this file as `index.html`.
+2. Open it in a browser (double-click or `live server`).
+3. To upload to GitHub:
+   - Create a new repository on GitHub (e.g., `ecommerce-portal-demo`).
+   - Add this file, commit, and push; or run these commands locally:
+       git init
+       git add index.html
+       git commit -m "Initial commit - ecommerce portal demo"
+       git branch -M main
+       git remote add origin <YOUR_GITHUB_REPO_URL>
+       git push -u origin main
+
+What this demo includes (assignment requirements):
+1) Navigation menu (Home, Products, Contact Us, About Us).
+2) User Registration & Login forms with input validation (client-side). Password rules, email format, phone number, required fields.
+3) Display items: Orders list, Wishlist, Comments & Reviews, Customer Care reporting options (all stored in localStorage so they persist across reloads).
+
+Notes:
+- This is a front-end demo (no server). LocalStorage simulates server-side persistence.
+- You can extend it by connecting to a real backend or GitHub Pages for hosting.
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>E-Commerce Portal Demo</title>
+  <style>
+    :root{ --accent:#1e90ff; --muted:#666; --card:#fff; --bg:#f5f7fb }
+    body{font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);margin:0;color:#111}
+    header{background:linear-gradient(90deg,#0b74ff 0,#8ed1ff 100%);color:#fff;padding:12px 20px;position:sticky;top:0;z-index:10}
+    .container{max-width:1100px;margin:18px auto;padding:0 16px}
+    nav{display:flex;align-items:center;gap:18px}
+    nav a{color:#fff;text-decoration:none;font-weight:600}
+    .brand{font-size:20px;font-weight:700}
+    main{margin-top:10px}
+    .grid{display:grid;grid-template-columns:1fr 320px;gap:18px}
+    .card{background:var(--card);border-radius:12px;padding:14px;box-shadow:0 6px 18px rgba(22,40,60,.08)}
+    .products{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+    .product{padding:12px;border-radius:10px;border:1px solid #eee}
+    .row{display:flex;gap:10px;align-items:center}
+    button{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+    button.secondary{background:#444}
+    .muted{color:var(--muted);font-size:13px}
+    form .field{margin-bottom:10px}
+    input,textarea,select{width:100%;padding:8px;border-radius:8px;border:1px solid #ddd}
+    .small{font-size:13px}
+    ul.list{padding-left:16px;margin:8px 0}
+    .tabs{display:flex;gap:8px;margin-bottom:8px}
+    .tabs button{background:#fff;color:#333;border:1px solid #ddd;padding:8px 12px}
+    footer{margin:18px 0;text-align:center;color:var(--muted)}
+    .notice{background:#fffbeb;border-left:4px solid #f6c84c;padding:8px;border-radius:6px}
+    .error{color:#b00020;font-size:13px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container row" style="justify-content:space-between">
+      <div class="row">
+        <div class="brand">ShopEase</div>
+        <nav aria-label="Main navigation" style="margin-left:18px">
+          <a href="#home">Home</a>
+          <a href="#products">Product Items</a>
+          <a href="#contact">Contact Us</a>
+          <a href="#about">About Us</a>
+        </nav>
+      </div>
+      <div class="row">
+        <div id="user-greeting" class="muted">Not signed in</div>
+        <button id="open-login">Login / Register</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container" id="home">
+    <section class="card">
+      <h2>Welcome to ShopEase (E-Commerce Portal Demo)</h2>
+      <p class="muted">This single-page demo implements the assignment features: navigation, registration & login validation, products, orders, wishlist, comments & reviews, and customer care reporting. Everything is saved in your browser (LocalStorage).</p>
+    </section>
+
+    <div class="grid" style="margin-top:14px">
+      <section>
+        <section id="products" class="card">
+          <h3>Product Items</h3>
+          <div class="products" id="product-list">
+            <!-- Products injected by JS -->
+          </div>
+        </section>
+
+        <section id="reviews" class="card" style="margin-top:12px">
+          <h3>Comments & Reviews</h3>
+          <form id="review-form">
+            <div class="field">
+              <input type="text" id="reviewer" placeholder="Your name" required>
+            </div>
+            <div class="field">
+              <select id="rating">
+                <option value="5">5 - Excellent</option>
+                <option value="4">4 - Very Good</option>
+                <option value="3">3 - Good</option>
+                <option value="2">2 - Fair</option>
+                <option value="1">1 - Poor</option>
+              </select>
+            </div>
+            <div class="field">
+              <textarea id="review-text" rows="3" placeholder="Write your review" required></textarea>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button type="submit">Post Review</button>
+            </div>
+          </form>
+
+          <div id="reviews-list" style="margin-top:10px"></div>
+        </section>
+
+        <section id="contact" class="card" style="margin-top:12px">
+          <h3>Customer Care & Reporting</h3>
+          <form id="care-form">
+            <div class="field">
+              <input type="text" id="care-name" placeholder="Your name" required>
+            </div>
+            <div class="field">
+              <input type="email" id="care-email" placeholder="Email" required>
+            </div>
+            <div class="field">
+              <select id="care-type">
+                <option value="order_issue">Order Issue</option>
+                <option value="refund">Refund Request</option>
+                <option value="product_issue">Product Issue</option>
+                <option value="others">Others</option>
+              </select>
+            </div>
+            <div class="field">
+              <textarea id="care-message" rows="3" placeholder="Describe the issue" required></textarea>
+            </div>
+            <div class="row" style="justify-content:flex-end">
+              <button type="submit">Submit Report</button>
+            </div>
+          </form>
+
+          <div id="care-list" style="margin-top:12px"></div>
+        </section>
+
+      </section>
+
+      <aside>
+        <section class="card">
+          <h4>Account</h4>
+          <div id="account-area">
+            <p class="muted">Please login or register to manage orders and wishlist.</p>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top:12px">
+          <h4>Wishlist</h4>
+          <div id="wishlist"></div>
+        </section>
+
+        <section class="card" style="margin-top:12px">
+          <h4>Orders</h4>
+          <div id="orders"></div>
+        </section>
+      </aside>
+    </div>
+
+    <section id="about" class="card" style="margin-top:12px">
+      <h3>About Us</h3>
+      <p class="muted">ShopEase is a demo e-commerce portal built for an assignment. It showcases front-end features and client-side validation.</p>
+    </section>
+
+    <footer>
+      <p class="muted">Demo built for assignment | Save this file and upload to your GitHub repo. You can host it on GitHub Pages for easy sharing.</p>
+    </footer>
+  </main>
+
+  <!-- Login / Register Modal (simple) -->
+  <div id="modal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.4);z-index:30">
+    <div class="card" style="width:760px;max-width:95%;display:flex;gap:14px;">
+      <div style="flex:1">
+        <h3 id="modal-title">Login</h3>
+
+        <div class="tabs">
+          <button id="tab-login">Login</button>
+          <button id="tab-register">Register</button>
+        </div>
+
+        <div id="login-panel">
+          <form id="login-form">
+            <div class="field"><input type="email" id="login-email" placeholder="Email" required></div>
+            <div class="field"><input type="password" id="login-pass" placeholder="Password" required></div>
+            <div class="row" style="justify-content:flex-end"><button type="submit">Login</button></div>
+            <div id="login-error" class="error"></div>
+          </form>
+        </div>
+
+        <div id="register-panel" style="display:none">
+          <form id="register-form">
+            <div class="field"><input type="text" id="reg-name" placeholder="Full name" required></div>
+            <div class="field"><input type="email" id="reg-email" placeholder="Email" required></div>
+            <div class="field"><input type="text" id="reg-phone" placeholder="Phone (10 digits)" required></div>
+            <div class="field"><input type="password" id="reg-pass" placeholder="Password (min 6 chars)" required></div>
+            <div class="field"><input type="password" id="reg-pass2" placeholder="Confirm password" required></div>
+            <div class="row" style="justify-content:flex-end"><button type="submit">Register</button></div>
+            <div id="reg-error" class="error"></div>
+          </form>
+        </div>
+
+      </div>
+      <div style="width:320px;padding-left:8px;border-left:1px solid #f0f0f0">
+        <h4>Quick Help</h4>
+        <p class="muted small">Registration requires a valid email, phone with 10 digits, and password at least 6 characters long. Login will validate against saved users in your browser.</p>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button id="modal-close" class="secondary">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Sample product data
+    const SAMPLE_PRODUCTS = [
+      {id: 'p1', title: 'Wireless Headphones', price: 1499, desc:'Over-ear, noise-cancelling'},
+      {id: 'p2', title: 'Smartphone Stand', price: 499, desc:'Adjustable, foldable'},
+      {id: 'p3', title: 'USB-C Fast Charger', price: 799, desc:'30W fast charger'},
+      {id: 'p4', title: 'Fitness Band', price: 2499, desc:'Heart-rate & sleep tracking'}
+    ];
+
+    // Utility: localStorage helpers
+    const DB = {
+      get(key, fallback) { try{ return JSON.parse(localStorage.getItem(key)) ?? fallback }catch(e){return fallback} },
+      set(key, val) { localStorage.setItem(key, JSON.stringify(val)) }
+    }
+
+    // Initialize storage keys
+    if(!DB.get('products')) DB.set('products', SAMPLE_PRODUCTS);
+    if(!DB.get('users')) DB.set('users', []);
+    if(!DB.get('wishlist')) DB.set('wishlist', {}); // userEmail -> [productIds]
+    if(!DB.get('orders')) DB.set('orders', {});
+    if(!DB.get('reviews')) DB.set('reviews', []);
+    if(!DB.get('careReports')) DB.set('careReports', []);
+
+    // Render products
+    function renderProducts(){
+      const list = document.getElementById('product-list'); list.innerHTML = '';
+      const products = DB.get('products', SAMPLE_PRODUCTS);
+      products.forEach(p=>{
+        const el = document.createElement('div'); el.className='product';
+        el.innerHTML = `<h4>${p.title}</h4><p class="muted">${p.desc}</p><p><strong>₹ ${p.price}</strong></p>
+          <div class="row" style="margin-top:8px">
+            <button onclick="addToCart('${p.id}')">Buy Now</button>
+            <button onclick="toggleWishlist('${p.id}')" class="secondary">Wishlist</button>
+          </div>`;
+        list.appendChild(el);
+      })
+    }
+
+    // Simple cart -> creates an order immediately (demo)
+    function addToCart(productId){
+      const user = getCurrentUser();
+      if(!user){ alert('Please login to place an order.'); openModal('login'); return }
+      const orders = DB.get('orders', {});
+      const userOrders = orders[user.email] || [];
+      const prod = DB.get('products').find(p=>p.id===productId);
+      const newOrder = {id:'o'+Date.now(), product:prod, date: new Date().toISOString()};
+      userOrders.push(newOrder);
+      orders[user.email] = userOrders; DB.set('orders', orders);
+      renderOrders(); alert('Order placed successfully!');
+    }
+
+    function toggleWishlist(productId){
+      const user = getCurrentUser();
+      if(!user){ alert('Please login to add wishlist.'); openModal('login'); return }
+      const wishlist = DB.get('wishlist', {});
+      const arr = wishlist[user.email] || [];
+      const idx = arr.indexOf(productId);
+      if(idx===-1) arr.push(productId); else arr.splice(idx,1);
+      wishlist[user.email] = arr; DB.set('wishlist', wishlist);
+      renderWishlist();
+    }
+
+    function renderWishlist(){
+      const el = document.getElementById('wishlist'); el.innerHTML='';
+      const user = getCurrentUser();
+      if(!user){ el.innerHTML='<p class="muted">Login to see your wishlist.</p>'; return }
+      const wishlist = DB.get('wishlist', {}); const arr = wishlist[user.email] || [];
+      if(arr.length===0) { el.innerHTML='<p class="muted">No items in wishlist.</p>'; return }
+      const prods = DB.get('products').filter(p=>arr.includes(p.id));
+      prods.forEach(p=>{
+        const d = document.createElement('div'); d.className='row'; d.style.justifyContent='space-between';
+        d.innerHTML = `<div><strong>${p.title}</strong><div class="muted">₹ ${p.price}</div></div>
+          <div><button onclick="addToCart('${p.id}')">Buy</button> <button class="secondary" onclick="toggleWishlist('${p.id}')">Remove</button></div>`;
+        el.appendChild(d);
+      })
+    }
+
+    function renderOrders(){
+      const el = document.getElementById('orders'); el.innerHTML='';
+      const user = getCurrentUser();
+      if(!user){ el.innerHTML='<p class="muted">Login to see your orders.</p>'; return }
+      const orders = DB.get('orders', {}); const arr = orders[user.email] || [];
+      if(arr.length===0){ el.innerHTML='<p class="muted">No orders yet.</p>'; return }
+      arr.slice().reverse().forEach(o=>{
+        const d = document.createElement('div'); d.className='row'; d.style.justifyContent='space-between';
+        d.innerHTML = `<div><strong>${o.product.title}</strong><div class="muted">Ordered on: ${new Date(o.date).toLocaleString()}</div></div>
+          <div><button onclick="reportOrder('${o.id}')" class="secondary">Report</button></div>`;
+        el.appendChild(d);
+      })
+    }
+
+    function reportOrder(orderId){
+      const user = getCurrentUser(); if(!user){ alert('Please login.'); openModal('login'); return }
+      const careReports = DB.get('careReports', []);
+      careReports.push({id:'r'+Date.now(), user:user.email, type:'order_issue', message:'Reported order '+orderId, date:new Date().toISOString()});
+      DB.set('careReports', careReports); renderCareList(); alert('Reported to customer care.');
+    }
+
+    // Reviews
+    function renderReviews(){
+      const el = document.getElementById('reviews-list'); el.innerHTML='';
+      const reviews = DB.get('reviews', []);
+      if(reviews.length===0) { el.innerHTML='<p class="muted">No reviews yet.</p>'; return }
+      reviews.slice().reverse().forEach(r=>{
+        const d = document.createElement('div'); d.className='card'; d.style.marginBottom='8px';
+        d.innerHTML = `<strong>${escapeHtml(r.name)}</strong> <span class="muted">(${r.rating}/5) — ${new Date(r.date).toLocaleString()}</span>
+          <p>${escapeHtml(r.text)}</p>`;
+        el.appendChild(d);
+      })
+    }
+
+    // Customer care list
+    function renderCareList(){
+      const el = document.getElementById('care-list'); el.innerHTML='';
+      const reports = DB.get('careReports', []);
+      if(reports.length===0){ el.innerHTML='<p class="muted">No reports yet.</p>'; return }
+      reports.slice().reverse().forEach(r=>{
+        const d = document.createElement('div'); d.className='small muted'; d.style.marginBottom='6px';
+        d.innerText = `${new Date(r.date).toLocaleString()} — ${r.user || 'Anonymous'} — ${r.type} — ${r.message}`;
+        el.appendChild(d);
+      })
+    }
+
+    // Auth helpers
+    function getCurrentUser(){ return JSON.parse(sessionStorage.getItem('currentUser')||'null') }
+    function setCurrentUser(u){ if(u) sessionStorage.setItem('currentUser', JSON.stringify(u)); else sessionStorage.removeItem('currentUser'); updateUI() }
+
+    function updateUI(){
+      const user = getCurrentUser();
+      const greet = document.getElementById('user-greeting'); const acct = document.getElementById('account-area');
+      if(user){ greet.textContent = 'Hi, '+user.name; acct.innerHTML = `<p><strong>${user.name}</strong><div class="muted">${user.email}</div>
+        <div style="margin-top:8px"><button onclick="logout()" class="secondary">Logout</button></div></p>` } else { greet.textContent = 'Not signed in'; acct.innerHTML = `<p class="muted">Please login or register to manage orders and wishlist.</p>` }
+      renderWishlist(); renderOrders();
+    }
+
+    function logout(){ setCurrentUser(null); alert('Logged out'); }
+
+    // Modal management
+    const modal = document.getElementById('modal');
+    document.getElementById('open-login').addEventListener('click', ()=> openModal('login'));
+    document.getElementById('modal-close').addEventListener('click', ()=> modal.style.display='none');
+    document.getElementById('tab-login').addEventListener('click', ()=> showPanel('login'));
+    document.getElementById('tab-register').addEventListener('click', ()=> showPanel('register'));
+
+    function openModal(panel){ modal.style.display='flex'; showPanel(panel); }
+    function showPanel(panel){
+      if(panel==='register'){ document.getElementById('modal-title').textContent='Register'; document.getElementById('register-panel').style.display='block'; document.getElementById('login-panel').style.display='none'; }
+      else { document.getElementById('modal-title').textContent='Login'; document.getElementById('register-panel').style.display='none'; document.getElementById('login-panel').style.display='block'; }
+    }
+
+    // Form handlers: Register
+    document.getElementById('register-form').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const phone = document.getElementById('reg-phone').value.trim();
+      const pass = document.getElementById('reg-pass').value;
+      const pass2 = document.getElementById('reg-pass2').value;
+      const err = document.getElementById('reg-error'); err.textContent='';
+
+      // Validation
+      if(!/^\S+@\S+\.\S+$/.test(email)){ err.textContent='Enter a valid email.'; return }
+      if(!/^\d{10}$/.test(phone)){ err.textContent='Phone must be 10 digits.'; return }
+      if(pass.length < 6){ err.textContent='Password must be atleast 6 characters.'; return }
+      if(pass !== pass2){ err.textContent='Passwords do not match.'; return }
+
+      // Check existing
+      const users = DB.get('users', []);
+      if(users.some(u=>u.email===email)){ err.textContent='An account with this email already exists.'; return }
+
+      users.push({name, email, phone, password:pass}); DB.set('users', users);
+      setCurrentUser({name, email});
+      modal.style.display='none'; renderWishlist(); renderOrders(); alert('Registered & logged in.');
+    })
+
+    // Form handlers: Login
+    document.getElementById('login-form').addEventListener('submit', (e)=>{
+      e.preventDefault(); const email = document.getElementById('login-email').value.trim().toLowerCase(); const pass = document.getElementById('login-pass').value; const err = document.getElementById('login-error'); err.textContent='';
+      const users = DB.get('users', []);
+      const user = users.find(u=>u.email===email && u.password===pass);
+      if(!user){ err.textContent='Invalid credentials.'; return }
+      setCurrentUser({name:user.name, email:user.email}); modal.style.display='none'; alert('Logged in successfully.');
+    })
+
+    // Review submit
+    document.getElementById('review-form').addEventListener('submit', (e)=>{
+      e.preventDefault(); const name = document.getElementById('reviewer').value.trim(); const text = document.getElementById('review-text').value.trim(); const rating = +document.getElementById('rating').value;
+      if(!name || !text){ alert('Please fill name and review text.'); return }
+      const reviews = DB.get('reviews', []);
+      reviews.push({name, text, rating, date:new Date().toISOString()}); DB.set('reviews', reviews); document.getElementById('review-form').reset(); renderReviews();
+    })
+
+    // Customer care submit
+    document.getElementById('care-form').addEventListener('submit', (e)=>{
+      e.preventDefault(); const name = document.getElementById('care-name').value.trim(); const email = document.getElementById('care-email').value.trim(); const type = document.getElementById('care-type').value; const msg = document.getElementById('care-message').value.trim();
+      if(!name || !email || !msg){ alert('Please fill required fields.'); return }
+      const reports = DB.get('careReports', []); reports.push({id:'r'+Date.now(), user:email, type, message:msg, date:new Date().toISOString()}); DB.set('careReports', reports);
+      document.getElementById('care-form').reset(); renderCareList(); alert('Report submitted.');
+    })
+
+    // Helpers
+    function escapeHtml(s){ return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+    // Initialize UI
+    renderProducts(); renderReviews(); renderCareList(); updateUI();
+  </script>
+</body>
+</html>
